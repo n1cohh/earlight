@@ -119,6 +119,8 @@ class FocusFinder:
                     gain[pick], gain[i + j - pick] = change[pick], -change[i + j - pick]
         gain /= 1 + np.array([q.restless for q in items], np.float32) / 15
         lit = [i for i, q in enumerate(items) if change[i] > 9 + 2 * q.restless]
+        if len(lit) > 2:                    # a help line that follows the selection is no item
+            lit = [i for i in lit if there[i]]
         was = [i for i in lit if current is not None and _near(items[i], current)]
         if key and len(lit) == 2 and (len(was) == 1 or gain.max() < 9):
             # Exactly two things on the whole screen changed. They need not be in one list.
@@ -140,7 +142,7 @@ class FocusFinder:
                 if len(grp) > 2:
                     like = (b[grp] - np.median(b[grp], 0)) @ self.habit / size
                     gain[grp] += np.where(gain[grp] > 5, .3 * like, 0)
-        home = self._home(items, grps, current)
+        home = [] if was and len(lit) == 2 else self._home(items, grps, current)
         if home and key in STEP:            # the arrows rarely leave the menu they are in
             gain[[i for i in range(len(items)) if i not in home]] *= .35
         order = np.argsort(-gain)
