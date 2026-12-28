@@ -1,0 +1,37 @@
+{
+ "command": [
+  "/usr/games/chocolate-doom",
+  "-iwad",
+  "/usr/share/games/doom/freedoom1.wad",
+  "-window",
+  "-geometry",
+  "1280x720",
+  "-nosound"
+ ],
+ "boot": 5,
+ "before": [
+  "Escape"
+ ],
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Up",
+  "Return",
+  "Down",
+  "Down"
+ ],
+ "expect": [
+  "Options",
+  "Load Game",
+  "Save Game",
+  "Read This!",
+  "Save Game",
+  "Load Game",
+  "Empty slot#1",
+  "Empty slot#2",
+  "Empty slot#3"
+ ]
+}

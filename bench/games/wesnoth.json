@@ -1,0 +1,27 @@
+{
+ "command": [
+  "/usr/games/wesnoth-1.16",
+  "--windowed",
+  "-r",
+  "1280x720"
+ ],
+ "boot": 14,
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Up",
+  "Return"
+ ],
+ "expect": [
+  "-",
+  "-",
+  "-",
+  "-",
+  "-",
+  "-",
+  null
+ ]
+}

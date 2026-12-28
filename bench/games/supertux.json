@@ -1,0 +1,34 @@
+{
+ "command": [
+  "/usr/games/supertux2",
+  "--geometry",
+  "1280x720",
+  "--renderer",
+  "sdl"
+ ],
+ "boot": 10,
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Up",
+  "Return",
+  "Down",
+  "Down",
+  "Down"
+ ],
+ "expect": [
+  "Add-ons",
+  "Options",
+  "Level Editor",
+  "Credits",
+  "Level Editor",
+  "Options",
+  "Select Language",
+  "Language Packs",
+  "Select Profile",
+  "Window Resizable"
+ ]
+}

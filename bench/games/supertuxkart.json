@@ -1,0 +1,30 @@
+{
+ "command": [
+  "/usr/games/supertuxkart",
+  "--windowed",
+  "--screensize=1280x720"
+ ],
+ "boot": 18,
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Up",
+  "Right",
+  "Right",
+  "Return"
+ ],
+ "expect": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  "Yes",
+  "No",
+  null
+ ]
+}

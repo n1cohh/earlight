@@ -1,0 +1,26 @@
+{
+ "command": [
+  "/usr/games/frozen-bubble",
+  "--no-sound",
+  "--no-fullscreen"
+ ],
+ "boot": 10,
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Up",
+  "Return"
+ ],
+ "expect": [
+  "Start 2P game",
+  "Start LAN game",
+  "Start net game",
+  "Level editor",
+  "Start net game",
+  "Start LAN game",
+  null
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "command": [
+  "/usr/games/neverball"
+ ],
+ "boot": 6,
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Up",
+  "Return",
+  "Down"
+ ],
+ "expect": [
+  "Help",
+  "Options",
+  "Exit",
+  "Play",
+  "Exit",
+  "Options",
+  "Back",
+  "Graphics, Configure"
+ ]
+}

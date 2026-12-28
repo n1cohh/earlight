@@ -1,0 +1,7 @@
+{
+  "place": "{i} of {n}",
+  "items": "{n} items",
+  "more": "And {n} more.",
+  "nothing": "No text on the screen.",
+  "no_values": "No numbers on the screen."
+}
