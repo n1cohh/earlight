@@ -49,7 +49,10 @@ def groups(lines: list[Line]) -> list[list[int]]:
         for j in range(i):
             a, b = lines[i], lines[j]
             h = min(a.h, b.h)
-            if max(a.h, b.h) > 1.6 * h:
+            tall = [q.found[3] - q.found[1] if q.found else q.h for q in (a, b)]
+            # A line without tall letters has a lower box, so the box it was found in counts too.
+            size = max(a.h, b.h) / h
+            if size > 1.6 and (size > 1.9 or max(tall) > 1.45 * min(tall)):
                 continue
             column = (min(abs(a.cx - b.cx), abs(a.box[0] - b.box[0]), abs(a.box[2] - b.box[2])) < h
                       and abs(a.cy - b.cy) < 4.5 * h)
@@ -122,10 +125,14 @@ class FocusFinder:
         if len(lit) > 2:                    # a help line that follows the selection is no item
             lit = [i for i in lit if there[i]]
         was = [i for i in lit if current is not None and _near(items[i], current)]
-        if key and len(lit) == 2 and (len(was) == 1 or gain.max() < 9):
+        redrawn = len(lit) == 2 and not there[lit[0]] and not there[lit[1]] and any(     # in another size
+            lit[0] in g and lit[1] in g for g in grps)
+        if key and len(lit) == 2 and (len(was) == 1 or redrawn or gain.max() < 9):
             # Exactly two things on the whole screen changed. They need not be in one list.
             i, j = lit
             pick = self._between(items, i, j, b, key, current, before, now)
+            if redrawn and key in STEP:
+                pick = j if _towards(items[i], items[j], key) else i
             if was:
                 pick = i + j - was[0]
             if pick is not None:

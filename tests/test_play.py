@@ -30,8 +30,10 @@ def bigger(s, i, on):
     s.text(640, 320 + 60 * i, ITEMS[i], size=46 if on else 34, anchor="mm")
 
 
+# A reading takes about 0.2 s on a fast processor and 0.6 s on a slow one.
+@pytest.mark.parametrize("cost", [.2, .6])
 @pytest.mark.parametrize("style", [colour, bar, arrow, bigger])
-def test_menu_in_any_style(play, style):
+def test_menu_in_any_style(play, style, cost):
     presses = [(3.0, "down"), (4.5, "down"), (6.0, "down"), (7.5, "up")]
 
     def draw(t):
@@ -41,12 +43,13 @@ def test_menu_in_any_style(play, style):
             style(s, i, i == at)
         return s.frame()
 
-    out = play(draw, 9, presses)
+    out = play(draw, 9, presses, cost=cost)
     after = [[s.text.split(". ")[0] for s in out if s.kind == "focus" and a <= s.t < a + 1.5] for a, _ in presses]
     assert [x[-1] if x else None for x in after] == ["New Game", "Options", "Achievements", "Options"]
 
 
-def test_dialogue_is_read_once_when_it_is_complete(play):
+@pytest.mark.parametrize("cost", [.2, .6])
+def test_dialogue_is_read_once_when_it_is_complete(play, cost):
     lines = ["The bridge is gone. We have to cross the river before the night comes.",
              "Take this lantern, and do not let anyone see it in the village."]
 
@@ -56,7 +59,7 @@ def test_dialogue_is_read_once_when_it_is_complete(play):
         s = Scene(t).panel(80, 540, 1200, 700).text(110, 552, "Mira", 30, (255, 200, 90))
         return s.text(110, 610, shown, 28).frame()
 
-    out = " ".join(said(play(draw, 10)))
+    out = " ".join(said(play(draw, 10, cost=cost)))
     for line in lines:
         assert out.count(line.split(".")[0].split(",")[0]) == 1, out
 

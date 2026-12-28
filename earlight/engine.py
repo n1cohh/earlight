@@ -68,8 +68,8 @@ class Simulated:
     """The same for a recording: a job that took 0.3 s arrives 0.3 s later on the
     recording's own clock, so a slow machine cannot hide behind a pause."""
 
-    def __init__(self):
-        self.ready = None
+    def __init__(self, cost: float | None = None):
+        self.ready, self.cost = None, cost  # `cost` pretends that every reading takes this long
 
     def busy(self, now: float) -> bool:
         return self.ready is not None
@@ -77,7 +77,7 @@ class Simulated:
     def submit(self, fn, now: float) -> None:
         start = time.perf_counter()
         out = fn()
-        self.ready = (now + time.perf_counter() - start, out)
+        self.ready = (now + (self.cost or time.perf_counter() - start), out)
 
     def poll(self, now: float):
         if self.ready and self.ready[0] <= now:
@@ -256,7 +256,8 @@ class Engine:
             return out + self._announce(steady, current, now)
         if not out:
             out += self._grown(old_lines, lines, now)
-        if self.focus is not None and not any(self._is_focus(q) for q in lines):
+        if self.focus is not None and now - self.shown_focus_at > 1 and \
+                not any(self._is_focus(q) for q in lines):
             # The list scrolled under a cursor that stayed put, or the item is gone.
             g = self.finder.standing(lines, aligned(lines, current))
             if g is not None and any(t.line is g.line for t in steady):
@@ -310,7 +311,8 @@ class Engine:
         new = [t for t in real if not t.spoken and not self._known(t.line.text)]
         self.unseen = len(new) + sum(q.unread for q in self.lines)
         here = [norm(q.text) for q in self.lines if not q.unread]
-        kept = sum(any(k == h or alike(k, h) > .75 or len(_word(k)) > 2 and _word(k) == _word(h) for h in here)
+        kept = sum(any(k == h or alike(k, h) > .75 or len(_word(k)) > 2 and _word(k) == _word(h)
+                       or len(k) > 8 and h.startswith(k[:-2]) for h in here)
                    for k in self.known_screen)
         gone = 1 - kept / len(self.known_screen)
         return gone > .6 or self.unseen >= 3 and self.unseen > .35 * len(self.lines) and (
@@ -425,11 +427,13 @@ class Engine:
 
     def _grown(self, old: list[Line], new: list[Line], now) -> list[Say]:
         """Some games only make the selected item bigger, or push it sideways."""
-        if not self.key or now - self.key[0] > 1.2 or now - self.shown_focus_at < .4:
+        if not self.key or self.answered or now - self.key[0] > 1.2 or now - self.shown_focus_at < .4 \
+                or now - self.read_took < self.key[0]:      # that was read before the key
             return []
         pairs = []
-        for q in candidates(new):
-            p = next((p for p in old if norm(p.text) == norm(q.text) and abs(p.cy - q.cy) < 1.2 * q.h), None)
+        for q in candidates([q for q in new if not q.unread]):
+            p = next((p for p in old if not p.unread and norm(p.text) == norm(q.text)
+                      and abs(p.cy - q.cy) < 1.2 * q.h), None)
             if p is not None:
                 pairs.append((p, q))
         if len(pairs) < 3:
@@ -438,6 +442,7 @@ class Engine:
         down = min(pairs, key=lambda pq: pq[1].w / pq[0].w)
         if up[1].w > 1.07 * up[0].w and down[1].w < .95 * down[0].w \
                 and not (self.focus and self._is_focus(up[1])):
+            self.answered = True            # one press moves the selection once
             return self._focus_on(up[1], now)
         return []
 
@@ -454,7 +459,7 @@ class Engine:
             if now - t.grew < .25:
                 continue                    # still being typed out
             if t.spoken or t.pending or q.conf < .8 or not readable(q.text) or len(norm(q.text)) < 3:
-                if t.spoken and t.passes == 2 and is_prose(q) and norm(q.text) != norm(t.spoken) \
+                if t.spoken and is_prose(q) and norm(q.text) != norm(t.spoken) \
                         and norm(q.text).startswith(norm(t.spoken)):
                     rest = _after(q.text, t.spoken)   # a line that kept being typed out
                     t.spoken = q.text

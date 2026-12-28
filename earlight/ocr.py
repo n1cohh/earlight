@@ -56,7 +56,8 @@ class Reader:
                 continue
             old = max(known, key=lambda k: iou(k.found or k.box, box), default=None)
             if old is not None and not old.unread and old.conf > .85 \
-                    and iou(old.found or old.box, box) > .6 and (slid := self._slid(old, frame, g)) is not None:
+                    and iou(old.found or old.box, box) > .6 and box[2] - (old.found or old.box)[2] < 1.2 * old.h \
+                    and (slid := self._slid(old, frame, g)) is not None:
                 dx, dy = slid
                 out.append(replace(old, box=_shift(old.box, dx, dy), found=_shift(old.found or old.box, dx, dy)))
                 self.reused_count += 1
@@ -78,6 +79,7 @@ class Reader:
             q.text = correct(_respace(q.raw, q))
             old = before.get(id(q))
             if old is not None and not old.unread and numbers(old.text) == numbers(q.text) and \
+                    abs(len(old.text) - len(q.text)) <= 2 + .1 * len(q.text) and q.w < 1.1 * old.w and \
                     (known_phrase(old.text) or old.conf >= conf) and .6 < alike(old.text, q.text) < 1:
                 # The same words over scenery that moved. Keep the clearer reading.
                 q.text, q.conf = old.text, max(old.conf, conf)
