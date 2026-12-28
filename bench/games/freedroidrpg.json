@@ -1,0 +1,25 @@
+{
+ "command": [
+  "/usr/games/freedroidRPG",
+  "-w",
+  "-n"
+ ],
+ "boot": 8,
+ "before": [],
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Return",
+  "Down"
+ ],
+ "expect": [
+  null,
+  null,
+  null,
+  "Contribute",
+  null,
+  null
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "command": [
+  "/usr/games/trackballs",
+  "-w",
+  "-r",
+  "1280x720"
+ ],
+ "boot": 8,
+ "before": [],
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Return",
+  "Down"
+ ],
+ "expect": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ]
+}

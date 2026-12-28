@@ -1,0 +1,25 @@
+{
+ "command": [
+  "/usr/games/torcs"
+ ],
+ "boot": 10,
+ "before": [],
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Return",
+  "Down",
+  "Down"
+ ],
+ "expect": [
+  "Configure Players",
+  "Options",
+  "Quit",
+  "Options",
+  "Graphic",
+  "Display",
+  "Sound"
+ ]
+}

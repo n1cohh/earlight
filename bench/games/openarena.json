@@ -1,0 +1,39 @@
+{
+ "command": [
+  "/usr/games/openarena",
+  "+set",
+  "r_fullscreen",
+  "0",
+  "+set",
+  "r_mode",
+  "-1",
+  "+set",
+  "r_customwidth",
+  "1280",
+  "+set",
+  "r_customheight",
+  "720"
+ ],
+ "boot": 14,
+ "before": [
+  "Return"
+ ],
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Return",
+  "Down",
+  "Down"
+ ],
+ "expect": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ]
+}

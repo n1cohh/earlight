@@ -1,0 +1,21 @@
+{
+ "command": [
+  "/usr/games/etr"
+ ],
+ "boot": 8,
+ "before": [],
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Return"
+ ],
+ "expect": [
+  null,
+  null,
+  null,
+  null,
+  "Enter an event"
+ ]
+}

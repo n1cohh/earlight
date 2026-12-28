@@ -1,0 +1,26 @@
+{
+ "command": [
+  "/usr/games/armagetronad",
+  "-window"
+ ],
+ "boot": 10,
+ "before": [],
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Return",
+  "Down",
+  "Down"
+ ],
+ "expect": [
+  "British English",
+  "Deutsch",
+  "Francais",
+  "Deutsch",
+  "Akzeptieren",
+  "Name: Player 1",
+  "Farbe: Gelb"
+ ]
+}

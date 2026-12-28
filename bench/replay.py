@@ -106,7 +106,8 @@ def score(said, meta, expect):
 
         def good(s):
             said_item, _, place = s.text.rpartition(". ") if ". " in s.text else (s.text, "", "")
-            return alike(said_item, text) > .72 and (not nth or place.startswith(nth + " "))
+            cells = [said_item, *said_item.split(", ")]
+            return max(alike(c, text) for c in cells) > .72 and (not nth or place.startswith(nth + " "))
 
         hit = [s for s in heard if good(s)]
         extra += len(heard) - len(hit)

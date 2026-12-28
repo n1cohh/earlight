@@ -1,0 +1,23 @@
+{
+ "command": [
+  "/usr/games/chromium-bsu",
+  "-w",
+  "-na"
+ ],
+ "boot": 6,
+ "before": [],
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Return"
+ ],
+ "expect": [
+  "level",
+  "skill",
+  "gfx detail",
+  "skill",
+  null
+ ]
+}

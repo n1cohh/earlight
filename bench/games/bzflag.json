@@ -1,0 +1,27 @@
+{
+ "command": [
+  "/usr/games/bzflag",
+  "-window",
+  "1280x720"
+ ],
+ "boot": 8,
+ "before": [],
+ "keys": [
+  "Down",
+  "Down",
+  "Down",
+  "Up",
+  "Return",
+  "Down",
+  "Down"
+ ],
+ "expect": [
+  "Options",
+  "Help",
+  "Quit",
+  "Help",
+  null,
+  null,
+  null
+ ]
+}
