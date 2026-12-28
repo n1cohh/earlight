@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "earlight"
+dynamic = ["version"]
+description = "Narrates games for blind players: menus, dialogue and numbers, in games nobody made a mod for"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+keywords = ["accessibility", "blind", "games", "screen-reader", "ocr"]
+dependencies = [
+  "numpy",
+  "opencv-python-headless>=4.8",
+  "rapidocr>=3.10,<4",
+  "mss>=9",
+  "pynput>=1.7",
+  "onnxruntime>=1.17; sys_platform != 'win32'",
+  "onnxruntime-directml>=1.17; sys_platform == 'win32'",
+  "msvc-runtime; sys_platform == 'win32'",
+  "accessible-output2>=0.17; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+claude = ["anthropic>=1"]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+earlight = "earlight.app:main"
+
+[tool.setuptools]
+packages = ["earlight"]
+package-data = { earlight = ["lang/*.json"] }
+dynamic = { version = { attr = "earlight.__version__" } }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E401", "E731"]

@@ -14,5 +14,5 @@ class Phrases:
         self.own = json.loads(path.read_text("utf-8")) if path.exists() else {}
         self.lang = lang if path.exists() else "en"
 
-    def __call__(self, name: str, **values) -> str:
+    def __call__(self, name: str, /, **values) -> str:
         return (self.own.get(name) or self.en[name]).format(**values)

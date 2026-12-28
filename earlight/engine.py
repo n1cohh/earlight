@@ -217,6 +217,8 @@ class Engine:
         text = self.row_text(q)
         if not text.strip(" ,"):
             return []
+        again = text == self.focus_row and now - self.shown_focus_at < 1.5 and \
+            (self.key is None or self.key[0] < self.shown_focus_at)
         self.focus, self.focus_row = q, text
         self.shown_focus_at = now
         for t in self.tracks:               # it is being said now, so it is not news later
@@ -229,7 +231,7 @@ class Engine:
             if n > 1 and n == self.count:
                 text += ". " + self.say("place", i=i, n=n)
             self.count = n
-        return [Say(FOCUS, text, line=q)]
+        return [] if again else [Say(FOCUS, text, line=q)]     # not twice for one key press
 
     # -- the slow clock: text --------------------------------------------------------
 
@@ -482,7 +484,8 @@ class Engine:
             if t.pending is None or now - t.pending < .45:
                 continue
             t.pending = None
-            if _CLOCK.fullmatch(t.line.text.strip()):
+            if (_CLOCK.search(t.line.text) and
+                    norm(_CLOCK.sub("", t.line.text)) == norm(_CLOCK.sub("", t.spoken or t.line.text))):
                 continue                    # ask for the values to hear it
             busy = len(t.changes) >= 5 and t.changes[-1] - t.changes[0] < 9
             if busy or t.line.conf < .85 or not numbers(t.line.text) or norm(t.line.text) == norm(t.spoken):
@@ -495,10 +498,10 @@ class Engine:
 
     def labelled(self, q: Line) -> str:
         """A bare number means nothing. Use the word printed next to it."""
-        if self.profile is not None and (name := self.profile.label(q, self.last_frame.shape)):
-            return f"{name} {q.text}"
         if sum(c.isalpha() for c in q.text) >= 2:
             return q.text
+        if self.profile is not None and (name := self.profile.label(q, self.last_frame.shape)):
+            return f"{name} {q.text}"
         best, far = None, 1e9
         for p in self.lines:
             if p is q or sum(c.isalpha() for c in p.text) < 2 or is_prose(p):
