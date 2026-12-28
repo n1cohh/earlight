@@ -215,8 +215,22 @@ def rows(lines: list[Line]) -> list[list[Line]]:
     return out
 
 
+def joined(lines: list[Line]) -> list[Line]:
+    """Words of one sentence that were found as separate pieces, put back together."""
+    out: list[Line] = []
+    for r in rows(lines):
+        for q in r:
+            a = out[-1] if out and q is not r[0] else None
+            if a is not None and -.5 * a.h < q.box[0] - a.box[2] < .8 * min(a.h, q.h):
+                out[-1] = Line(f"{a.text} {q.text}", min(a.conf, q.conf),
+                               (a.box[0], min(a.box[1], q.box[1]), q.box[2], max(a.box[3], q.box[3])))
+            else:
+                out.append(q)
+    return out
+
+
 def is_prose(line: Line) -> bool:
-    return len(line.text) >= 34 or len(line.text.split()) >= 6
+    return len(line.text) >= 38 or len(line.text.split()) >= 7
 
 
 def readable(text: str) -> bool:

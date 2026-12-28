@@ -49,7 +49,7 @@ def groups(lines: list[Line]) -> list[list[int]]:
         for j in range(i):
             a, b = lines[i], lines[j]
             h = min(a.h, b.h)
-            if max(a.h, b.h) > 1.45 * h:
+            if max(a.h, b.h) > 1.6 * h:
                 continue
             column = (min(abs(a.cx - b.cx), abs(a.box[0] - b.box[0]), abs(a.box[2] - b.box[2])) < h
                       and abs(a.cy - b.cy) < 4.5 * h)

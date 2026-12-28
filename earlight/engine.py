@@ -6,6 +6,7 @@ once, and a slow one that reads text in the background.
 """
 from __future__ import annotations
 
+import re
 import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
@@ -16,7 +17,7 @@ import numpy as np
 
 from .focus import FocusFinder, Guess, candidates, groups
 from .phrases import Phrases
-from .screen import Line, alike, aligned, blocks, iou, is_prose, norm, numbers, readable, rows, there_now
+from .screen import Line, alike, aligned, blocks, iou, is_prose, joined, norm, numbers, readable, rows, there_now
 
 FOCUS, SCREEN, TEXT, VALUE, ANSWER = "focus", "screen", "text", "value", "answer"
 NAV = {"up", "down", "left", "right", "tab"}
@@ -41,6 +42,7 @@ class Track:
     spoken: str = ""
     changes: deque = field(default_factory=lambda: deque(maxlen=8))
     pending: float | None = None
+    grew: float = -9.0                      # when more letters were last added at the end
 
 
 class Threaded:
@@ -111,6 +113,7 @@ class Engine:
         self.idle = 0
         self.quiet_until = -9.0
         self.unseen = 0
+        self.count = 0
         self.title_box = None
         self.peak = 0.0
         self.recent: dict[str, float] = {}
@@ -175,7 +178,7 @@ class Engine:
         if len(self.lines) < 2 or len(self.ring) < 3:
             return []
         key, ref = None, None
-        if self.key and now - self.key[0] < .9:
+        if self.key and self.key[1] in NAV and now - self.key[0] < .9:
             key, ref = self.key[1], self.key_ref
         if ref is None:
             ref = next((f for t, f in reversed(self.ring) if now - t > .3), None)
@@ -221,8 +224,11 @@ class Engine:
                 t.spoken = t.line.text
         if position and self.positions:
             i, n = self.place(q)
-            if n > 1:
+            # The count is only worth hearing when it holds. A line that was missed for a
+            # moment would turn "3 of 7" into "3 of 6".
+            if n > 1 and n == self.count:
                 text += ". " + self.say("place", i=i, n=n)
+            self.count = n
         return [Say(FOCUS, text, line=q)]
 
     # -- the slow clock: text --------------------------------------------------------
@@ -234,7 +240,8 @@ class Engine:
         self._follow([q for q in lines if not q.unread], now)
         for t in self.tracks:
             # Reading took a while. A line that is still there after it is no flicker.
-            if t.seen == now and t.passes == 1 and frame is not current and there_now(t.line, current, .8):
+            if t.seen == now and t.passes == 1 and frame is not current and there_now(t.line, current, .8) \
+                    and not _being_typed(t.line, frame, current):
                 t.passes = 2
         steady = [t for t in self.tracks if t.passes >= 2 and t.seen == now]
         out: list[Say] = []
@@ -283,6 +290,8 @@ class Engine:
                     q.text = t.line.text
                 t.passes += 1
             else:
+                grew = len(q.text) > len(t.line.text) and norm(q.text).startswith(norm(t.line.text)[:-1])
+                t.grew = now if grew else t.grew
                 t.passes, t.changed = 1, now
                 if not norm(q.text).startswith(norm(t.spoken)[:12] or "\0"):
                     t.spoken = ""
@@ -299,7 +308,8 @@ class Engine:
         new = [t for t in real if not t.spoken and not self._known(t.line.text)]
         self.unseen = len(new) + sum(q.unread for q in self.lines)
         here = [norm(q.text) for q in self.lines if not q.unread]
-        kept = sum(any(k == h or alike(k, h) > .75 for h in here) for k in self.known_screen)
+        kept = sum(any(k == h or alike(k, h) > .75 or len(_word(k)) > 2 and _word(k) == _word(h) for h in here)
+                   for k in self.known_screen)
         gone = 1 - kept / len(self.known_screen)
         return gone > .6 or self.unseen >= 3 and self.unseen > .35 * len(self.lines) and (
             gone > .35 or self.unseen > .5 * len(self.lines))
@@ -325,7 +335,7 @@ class Engine:
         if sum(there_now(q, frame) for q in self.lines) < .5 * len(self.lines):
             return []
         guess = self.finder.standing(self.lines, frame)
-        if waiting and (guess is None or guess.line.unread):
+        if waiting and (guess.line.unread if guess else len(lines) < 12):
             return []
         for t in steady:
             t.spoken = t.line.text
@@ -337,10 +347,10 @@ class Engine:
         if title is not None:
             parts.append(title.text)
         usual = float(np.median([q.h for q in self.lines]))
-        for b in blocks(lines):
+        for b in blocks(joined(lines)):
             if is_prose(b[0]) and b[0].h > .7 * usual:      # not the copyright notice
                 parts.append(" ".join(q.text for q in b))
-        self.focus = None
+        self.focus, self.count = None, 0
         menu = self._main_group(lines)
         said = {norm(p) for p in parts}
         out = []
@@ -352,24 +362,40 @@ class Engine:
                 parts.append(self.say("items", n=len(items)) + ": " + ", ".join(items[:8]) + "." + tail)
             elif not parts:
                 parts = [q.text for q in lines]
-        if parts:
-            out.append(Say(SCREEN, ". ".join(p.rstrip(".") for p in parts) + "."))
+        text = ". ".join(p.rstrip(".") for p in parts) + "."
+        if parts and now - self.recent.get(text, -99) > 3:
+            out.append(Say(SCREEN, text))
+            self.recent[text] = now
         if guess is not None:
+            self.count = self.place(guess.line)[1]
             out += self._focus_on(guess.line, now)
         for p in parts:
             self.recent[norm(p)] = now
         return out
 
     def _title(self, lines, focus) -> Line | None:
-        tops = [q for q in lines if q is not focus and not is_prose(q) and readable(q.text)]
-        if len(tops) < 2:
-            return None
-        big = max(tops, key=lambda q: q.h - .02 * q.box[1])
-        usual = float(np.median([q.h for q in tops]))
-        first = min(tops, key=lambda q: q.box[1])
-        if big.h > 1.4 * usual and big.cy < .6 * self.last_frame.shape[0]:
-            return big
-        return first if first.box[1] < .25 * self.last_frame.shape[0] and len(rows(tops)[0]) == 1 else None
+        """The heading: something above the menu that is not one of its items."""
+        if focus is not None:
+            items = candidates(self.lines)
+            menu = next(([items[i] for i in g] for g in groups(items) if any(items[i] is focus for i in g)), [])
+        else:
+            menu = self._main_group(lines)
+        if len(menu) < 2:
+            menu = []
+        first = min((q.box[1] for q in menu), default=self.last_frame.shape[0] * .3)
+        tops = [q for q in joined([q for q in lines if q.box[3] <= first + .3 * q.h and not any(q is m for m in menu)])
+                if not is_prose(q) and readable(q.text) and q.conf > .8]
+        if tops:
+            return max(tops, key=lambda q: q.h)
+        # A heading set in the same size as the items lines up with them, but is not selected.
+        top = min(menu, key=lambda q: q.box[1], default=None)
+        rest = sorted(q.box[1] for q in menu)
+        if top is not None and top is not focus and len(rest) > 3:
+            steps = [b - a for a, b in zip(rest, rest[1:]) if b - a > .5 * top.h]
+            if len(steps) > 2 and steps[0] > 1.35 * float(np.median(steps[1:])) or top.h > 1.25 * float(
+                    np.median([q.h for q in menu])):
+                return top
+        return None
 
     def _main_group(self, lines: list[Line]) -> list[Line]:
         items = candidates(lines)
@@ -423,10 +449,12 @@ class Engine:
                     self.known_screen.append(norm(t.line.text))
         for t in steady:
             q = t.line
+            if now - t.grew < .25:
+                continue                    # still being typed out
             if t.spoken or t.pending or q.conf < .8 or not readable(q.text) or len(norm(q.text)) < 3:
                 if t.spoken and t.passes == 2 and is_prose(q) and norm(q.text) != norm(t.spoken) \
                         and norm(q.text).startswith(norm(t.spoken)):
-                    rest = q.text[len(t.spoken):].strip()   # a line that kept being typed out
+                    rest = _after(q.text, t.spoken)   # a line that kept being typed out
                     t.spoken = q.text
                     if readable(rest):
                         fresh.append(Line(rest, q.conf, q.box))
@@ -441,7 +469,7 @@ class Engine:
             fresh = [q for q in fresh if iou(q.box, self.focus.box) < .3]
         self.known_screen += [norm(q.text) for q in fresh]
         self.known_screen = self.known_screen[-40:]
-        texts = [" ".join(q.text for q in b) for b in blocks(fresh)]
+        texts = [" ".join(q.text for q in b) for b in blocks(joined(fresh))]
         short = [x for x in texts if len(x) < 34]
         if len(short) > 6:
             texts = [x for x in texts if len(x) >= 34] + short[:6] + [self.say("more", n=len(short) - 6)]
@@ -454,8 +482,10 @@ class Engine:
             if t.pending is None or now - t.pending < .45:
                 continue
             t.pending = None
+            if _CLOCK.fullmatch(t.line.text.strip()):
+                continue                    # ask for the values to hear it
             busy = len(t.changes) >= 5 and t.changes[-1] - t.changes[0] < 9
-            if busy or t.line.conf < .85 or norm(t.line.text) == norm(t.spoken):
+            if busy or t.line.conf < .85 or not numbers(t.line.text) or norm(t.line.text) == norm(t.spoken):
                 continue                    # a clock or a score that never stops
             t.spoken = t.line.text
             out.append(Say(VALUE, self.labelled(t.line), line=t.line))
@@ -517,7 +547,7 @@ class Engine:
     def read_all(self) -> str:
         """Everything on the screen, paragraph by paragraph."""
         out = []
-        for b in blocks([q for q in self.lines if q.conf > .7 and not q.unread]):
+        for b in blocks(joined([q for q in self.lines if q.conf > .7 and not q.unread])):
             out.append(" ".join(q.text for q in b))
         return ". ".join(x.rstrip(".") for x in out) + "." if out else self.say("nothing")
 
@@ -529,6 +559,29 @@ class Engine:
     def items(self) -> list[Line]:
         """What could be clicked, in reading order, for games that only take a mouse."""
         return [q for r in rows([q for q in self.lines if not is_prose(q) and readable(q.text)]) for q in r]
+
+
+def _being_typed(q: Line, before: np.ndarray, now: np.ndarray) -> bool:
+    """Did more letters turn up right after the line since it was read?"""
+    x0, x1 = q.box[2], min(now.shape[1], q.box[2] + 3 * q.h)
+    a, b = before[q.box[1]:q.box[3], x0:x1], now[q.box[1]:q.box[3], x0:x1]
+    return b.size > 0 and float(b.std()) > 1.4 * float(a.std()) + 6
+
+
+def _after(text: str, start: str) -> str:
+    """What `text` says after `start`, whatever the spaces in either."""
+    n = len(norm(start))
+    for i in range(len(text) + 1):
+        if len(norm(text[:i])) >= n:
+            return text[i:].strip(" .,;:!?")
+    return ""
+
+
+_CLOCK = re.compile(r"\d{1,2}[:.']\d\d([:.\"]\d\d)?")
+
+
+def _word(n: str) -> str:
+    return "".join(c for c in n if not c.isdigit())
 
 
 def _shape(text: str) -> str:

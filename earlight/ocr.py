@@ -14,6 +14,8 @@ from .words import correct, known_phrase
 
 SIDE = 960      # the finder sees the screen at this width; the reader sees full size
 BUDGET = 10     # how many new lines are read before the engine gets to say something
+SHORT = set("a i am an as at be by do go he hi if in is it me mr my no of oh ok on or pm so to tv ui up us vs we "
+            "de el la le un en es et du il ti da".split())
 KEEP = .86      # how alike a line must look to reuse what was read before
 
 
@@ -62,6 +64,7 @@ class Reader:
                 if old is not None and iou(old.found or old.box, box) > .5:
                     new[-1].restless = old.restless
                     before[id(new[-1])] = old
+        _untangle(new, g)
         out += new
         part(out)
         for line in out:
@@ -71,7 +74,7 @@ class Reader:
         crops = [frame[q.found[1]:q.found[3], q.found[0]:q.found[2]] for q in first]
         for q, (raw, conf) in zip(first, self._recognise(crops)):
             q.raw, q.conf, q.unread = raw.strip(), conf, False
-            q.text = correct(q.raw)
+            q.text = correct(_respace(q.raw, q))
             old = before.get(id(q))
             if old is not None and not old.unread and numbers(old.text) == numbers(q.text) and \
                     (known_phrase(old.text) or old.conf >= conf) and .6 < alike(old.text, q.text) < 1:
@@ -143,6 +146,64 @@ class Reader:
         from rapidocr.ch_ppocr_rec.typings import TextRecInput
         r = self.ocr.text_rec(TextRecInput(img=[np.ascontiguousarray(c) for c in crops]))
         return list(zip(r.txts or [""] * len(crops), [float(s) for s in r.scores or [0] * len(crops)]))
+
+
+def _respace(text: str, q: Line) -> str:
+    """The reader now and then puts a space inside a word ("go ne"), and a voice then says
+    two. The picture knows better: count the gaps that are really there and join words
+    until they fit the widths between them."""
+    words = text.split()
+    if not any(len(w.strip(".,!?'")) < 3 and w.isalpha() and w.lower() not in SHORT for w in words):
+        return text                         # nothing looks like a torn-off piece
+    if len(words) < 2 or q.mask is None or q.mask.shape[1] < 2 * q.h:
+        return text
+    on = np.flatnonzero(q.mask.any(0))
+    if len(on) < 4:
+        return text
+    steps = np.diff(on)
+    cuts = np.flatnonzero(steps > max(3, .17 * q.h))
+    runs = np.split(on, cuts + 1)
+    size = np.array([r[-1] - r[0] + 1 for r in runs], float)
+    n, k = len(words), len(runs)
+    if k >= n or n - k > 4:
+        return text
+    chars = np.array([len(w) for w in words], float)
+    unit = size.sum() / (chars.sum() + .3 * (n - k))
+    best = {(0, 0): (0.0, [])}              # words used, runs used: cost and grouping
+    for j in range(k):
+        for i in range(j, n):
+            if (i, j) not in best:
+                continue
+            cost, cut = best[i, j]
+            for m in range(i + 1, min(n, i + 5) + 1):
+                off = abs(chars[i:m].sum() * unit - size[j]) / unit
+                if off < 1 + .3 * chars[i:m].sum() and cost + off < best.get((m, j + 1), (1e9,))[0]:
+                    best[m, j + 1] = cost + off, cut + [m]
+    if (n, k) not in best:
+        return text
+    out, a = [], 0
+    for b in best[n, k][1]:
+        out.append("".join(words[a:b]))
+        a = b
+    return " ".join(out)
+
+
+def _untangle(lines: list[Line], g: np.ndarray) -> None:
+    """Two words side by side whose boxes overlap: cut where there is the least ink, or
+    the last letter of one is read as the first of the other."""
+    for a in lines:
+        for b in lines:
+            over = a.found[2] - b.found[0]
+            if a is b or over < 3 or a.found[0] >= b.found[0] or a.found[2] >= b.found[2] \
+                    or abs(a.cy - b.cy) > .3 * min(a.h, b.h) or over > 1.5 * a.h:
+                continue
+            strip = g[max(a.found[1], b.found[1]):min(a.found[3], b.found[3]), b.found[0]:a.found[2] + 1]
+            if strip.size == 0:
+                continue
+            level = strip.std(0)
+            cut = b.found[0] + int(np.flatnonzero(level <= level.min() + 2)[-1])
+            a.found, a.box = (*a.found[:2], cut, a.found[3]), (*a.box[:2], cut, a.box[3])
+            b.found, b.box = (cut, *b.found[1:]), (cut, *b.box[1:])
 
 
 def _shift(b, dx: int, dy: int):
