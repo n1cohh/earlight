@@ -9,9 +9,10 @@ so a game needs no mod, no accessibility support and no settings file written fo
 [Watch the demo, 50 seconds](docs/demo.mp4). The games were recorded, and what you hear is what Earlight said
 for them, with its real delays.
 
-> **Status: early.** Nobody who is blind has tried it yet. It was developed on Linux, and its
-> Windows parts have been run only under Wine, where the Windows voice itself could not be tried. If you play without seeing the screen, your
-> opinion is worth more than any number on this page: please [open an issue](../../issues).
+> **Status: early.** Nobody who is blind has tried it yet. It was developed on Linux.
+> The automatic tests also pass on real Windows, but they use made-up menus: with an actual game, its Windows
+> parts have been run only under Wine, where the Windows voice could not be tried. If you play without seeing
+> the screen, your opinion is worth more than any number on this page: please [open an issue](../../issues).
 
 ## Why
 
@@ -33,7 +34,7 @@ what was selected on the screen.
 
 | | Games | Selections said correctly | Said something wrong |
 |---|---|---|---|
-| Games used during development | 6 | 34 of 35 | 1 |
+| Games used during development | 6 | 35 of 35 | 1 |
 | **Games it had never seen, first try** | **6** | **22 of 24** | **0** |
 
 In those six new games the item was usually spoken 0.13 to 0.3 seconds after the key, on four
