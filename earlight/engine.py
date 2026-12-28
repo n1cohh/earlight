@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
-from .focus import FocusFinder, Guess, candidates, groups
+from .focus import FocusFinder, candidates, groups
 from .phrases import Phrases
 from .screen import Line, alike, aligned, blocks, iou, is_prose, joined, norm, numbers, readable, rows, there_now
 
@@ -514,7 +514,9 @@ class Engine:
 
     def place(self, q: Line) -> tuple[int, int]:
         """Third of seven, counting rows, or counting along when it is a single row."""
-        items = [p for p in candidates(self.lines) if p is q or p.box != self.title_box]
+        t = self.title_box                  # the heading may have been found in several pieces
+        items = [p for p in candidates(self.lines) if p is q or t is None
+                 or not (t[0] <= p.cx <= t[2] and t[1] <= p.cy <= t[3])]
         for g in groups(items):
             if any(items[i] is q for i in g):
                 rs = rows([items[i] for i in g])
@@ -544,6 +546,7 @@ class Engine:
                         abs(mine[i].cx - mine[i - step].cx) - (mine[i].w + mine[i - step].w) / 2 < 16 * q.h:
                     cells.append(mine[i])
                     i += step
+        cells = [p for p in cells if p is q or len(norm(p.text)) > 1 or numbers(p.text)]     # not a tick mark
         cells.sort(key=lambda p: p.box[0])
         return ", ".join(p.text for p in cells[:4])
 

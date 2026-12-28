@@ -25,7 +25,7 @@ def start(spec: dict, home: Path, display: str, size: str):
     time.sleep(1.5)
     procs.append(subprocess.Popen(["fluxbox"], env=env, **QUIET))
     time.sleep(1.5)
-    procs.append(subprocess.Popen(spec["command"], env=env, cwd=home, stdout=open("/tmp/game.log", "w"), stderr=subprocess.STDOUT))
+    procs.append(subprocess.Popen(spec["command"], env=env, cwd=home, **QUIET))
     return procs, env
 
 
@@ -42,7 +42,8 @@ def main():
         procs, env = start(spec, Path(tmp), display, "1280x720")
         try:
             procs.append(subprocess.Popen([sys.executable, "-u", "-m", "earlight", "--voice", "console"],
-                                          env=dict(env, HOME=os.environ.get("HOME", tmp), EARLIGHT_HOME=tmp + "/earlight"),
+                                          env=dict(env, HOME=os.environ.get("HOME", tmp),
+                                                   EARLIGHT_HOME=tmp + "/earlight"),
                                           cwd=HERE.parent, stdout=subprocess.PIPE, text=True))
             t0 = time.time()
 

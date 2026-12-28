@@ -205,7 +205,8 @@ def test_what_is_sent_to_claude():
         return httpx2.Response(200, json={
             "id": "msg_1", "type": "message", "role": "assistant", "model": "m", "stop_reason": "end_turn",
             "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1},
-            "content": [{"type": "text", "text": '{"names": [{"name": "Ammo", "x0": 0, "y0": 700, "x1": 140, "y1": 780}]}'}]})
+            "content": [{"type": "text", "text": json.dumps(
+                {"names": [{"name": "Ammo", "x0": 0, "y0": 700, "x1": 140, "y1": 780}]})}]})
     client = anthropic.Anthropic(api_key="test", http_client=anthropic.DefaultHttpxClient(
         transport=httpx2.MockTransport(answer)))
     line = SimpleNamespace(text="57", box=(10, 1000, 60, 1040))

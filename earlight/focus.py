@@ -179,7 +179,8 @@ class FocusFinder:
             size = _sizes(items, grps)
             for g in grps:
                 bonus = .15 if len(g) > 2 else 0    # a menu rather than a heading
-                m = [(_match(picture, p, 0) + bonus, i) for i in g if (p := _beside(items[i], side, frame, size[i])) is not None]
+                m = [(_match(picture, p, 0) + bonus, i) for i in g
+                     if (p := _beside(items[i], side, frame, size[i])) is not None]
                 m.sort(key=lambda x: -x[0])
                 if m and m[0][0] > .6 and (len(m) < 2 or m[0][0] > m[1][0] + .15) and \
                         (best is None or m[0][0] > best.score):

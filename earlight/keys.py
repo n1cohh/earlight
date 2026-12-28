@@ -29,7 +29,11 @@ class Keyboard:
 
     def _windows(self, message, data) -> None:
         """Called by Windows before anybody else hears of the key."""
-        name = ("right ctrl" if data.flags & 1 else "ctrl") if data.vkCode == 0x11 else _CODES.get(data.vkCode) or (chr(data.vkCode).lower() if 48 <= data.vkCode <= 90 else "")
+        code = data.vkCode
+        if code == 0x11:                    # "a" Control: the flag says which side
+            name = "right ctrl" if data.flags & 1 else "ctrl"
+        else:
+            name = _CODES.get(code) or (chr(code).lower() if 48 <= code <= 90 else "")
         if name != self.modifier and (self.modifier not in self.down or not name):
             return
         if message in (0x100, 0x104):       # going down, also with Alt

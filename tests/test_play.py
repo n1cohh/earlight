@@ -94,5 +94,9 @@ def test_setting_value_alone_when_it_changes(play):
 
 
 def test_quiet_when_nothing_happens(play):
-    out = play(lambda t: Scene(t).text(640, 90, "Ember Keep", 80, anchor="ma").text(640, 400, "Press Start", anchor="ma").frame(), 8)
+    def draw(t):
+        s = Scene(t).text(640, 90, "Ember Keep", 80, anchor="ma")
+        return s.text(640, 400, "Press Start", anchor="ma").frame()
+
+    out = play(draw, 8)
     assert len([s for s in out if s.t > 2]) == 0

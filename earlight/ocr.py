@@ -24,7 +24,8 @@ class Reader:
         logging.disable(logging.INFO)
         from rapidocr import RapidOCR
         logging.disable(logging.NOTSET)
-        params = {"Global.log_level": "error", "Det.limit_side_len": SIDE, "Det.limit_type": "max", "Global.use_cls": False}
+        params = {"Global.log_level": "error", "Det.limit_side_len": SIDE, "Det.limit_type": "max",
+                  "Global.use_cls": False}
         if threads:
             params["EngineConfig.onnxruntime.intra_op_num_threads"] = threads
         try:
